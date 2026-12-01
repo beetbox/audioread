@@ -14,6 +14,8 @@
 
 """Multi-library, cross-platform audio decoding."""
 
+import os
+
 from . import ffdec
 from .exceptions import DecodeError, NoBackendError
 from .base import AudioFile  # noqa
@@ -121,11 +123,21 @@ def audio_open(path, backends=None):
     if backends is None:
         backends = available_backends()
 
+    tried = []
     for BackendClass in backends:
+        tried.append(getattr(BackendClass, '__name__', repr(BackendClass)))
         try:
             return BackendClass(path)
         except DecodeError:
             pass
 
     # All backends failed!
-    raise NoBackendError()
+    path_display = os.fspath(path) if isinstance(path, os.PathLike) else path
+    if tried:
+        raise NoBackendError(
+            f"File {path_display!r} could not be decoded by any backend "
+            f"(tried: {', '.join(tried)})."
+        )
+    raise NoBackendError(
+        f"File {path_display!r} could not be decoded: no backends available."
+    )
