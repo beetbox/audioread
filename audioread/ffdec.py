@@ -288,8 +288,14 @@ class FFmpegAudioFile(AudioFile):
 
             # Kill the process if it is still running.
             if self.proc.returncode is None:
-                self.proc.kill()
-                self.proc.wait()
+                try:
+                    self.proc.kill()
+                except OSError:
+                    # Ignore errors such as Windows Error 5 (Access is denied)
+                    # or POSIX ESRCH if the process exited after poll().
+                    pass
+                else:
+                    self.proc.wait()
 
             # Wait for the stream-reading threads to exit. (They need to
             # stop reading before we can close the streams.)
